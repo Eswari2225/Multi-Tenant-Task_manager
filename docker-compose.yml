@@ -17,8 +17,9 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 10s
-      timeout: 5s
-      retries: 5
+      timeout: 10s
+      retries: 10
+      start_period: 20s
 
   # Backend API
   backend:
@@ -45,7 +46,10 @@ services:
     volumes:
       - ./backend/src:/app/src
     command: >
-      sh -c "npx prisma migrate deploy &&
+      sh -c "for i in {1..30}; do
+             npx prisma migrate deploy && break
+             sleep 2
+             done &&
              npx prisma db seed &&
              npm start"
 

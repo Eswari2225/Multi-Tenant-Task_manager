@@ -5,6 +5,8 @@ import { prisma } from './config/prisma.js';
 import authRoutes from './routes/authRoutes.js';
 import taskRoutes from './routes/taskRoutes.js';
 import activityLogRoutes from './routes/activityLogRoutes.js';
+import { ErrorHandler } from './middlewares/errorHandler.js';
+import { RequestLogger } from './middlewares/requestLogger.js';
 
 const app = express();
 
@@ -16,6 +18,9 @@ app.use(cors({
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+// Request logging middleware
+app.use(RequestLogger.log);
 
 // Health check endpoint
 app.get('/health', (req, res) => {
@@ -32,17 +37,13 @@ app.use((req, res) => {
   res.status(404).json({
     success: false,
     message: 'Route not found',
+    path: req.path,
+    method: req.method,
   });
 });
 
-// Global error handler
-app.use((err, req, res, next) => {
-  console.error('Unhandled error:', err);
-  res.status(err.statusCode || 500).json({
-    success: false,
-    message: err.message || 'Internal server error',
-  });
-});
+// Global error handler (MUST be last)
+app.use(ErrorHandler.handle);
 
 // Start server
 const PORT = config.port;
